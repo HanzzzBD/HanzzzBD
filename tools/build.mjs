@@ -1,6 +1,6 @@
 // Generates the static animated SVGs for the GitHub profile README (pencil-sketch landscapes): hero,
-// buttons, skills, tech stack, field notes, achievements, dividers and footer. The live cards (year in
-// pencil, activity, trail, views, Spotify) are drawn hourly by .github/scripts in the workflow.
+// buttons, skills, tech stack, field notes, dividers and footer. The live cards (year in pencil,
+// activity, trail, achievements, views, Spotify) are drawn hourly by .github/scripts in the workflow.
 // The hero is cut from one drawing: see tools/sketch/slice.py.
 // Usage: node tools/build.mjs           -> writes assets/*.svg
 //        node tools/build.mjs --preview -> also writes preview/index.html (every image inlined)
@@ -15,11 +15,13 @@ import { fetchTotal, renderRankCard } from "../.github/scripts/rank-card.mjs";
 import { fetchStats, renderCareerCard } from "../.github/scripts/career-card.mjs";
 import { fetchGrid, renderRangeCard } from "../.github/scripts/range-card.mjs";
 import { fetchViews, renderViewsCard } from "../.github/scripts/views-card.mjs";
+import { fetchAwards, renderAchievementsCard } from "../.github/scripts/achievements-card.mjs";
 import { renderSpotifyCard } from "../.github/scripts/spotify-card.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "assets");
 const USER = process.env.PROFILE_USER || "HanzzzBD";
+const SITE = "https://hadrian-rangga-a.code-xpert.my.id/";
 
 // ---------- helpers ----------
 // Logos as single ink shapes. v13 of simple-icons dropped the Microsoft ones, so those come from v11.
@@ -223,39 +225,6 @@ ${left}${feed.join("")}
   });
 }
 
-// ---------- achievements: the same size as the trail card ----------
-const ACHIEVEMENTS = [
-  { place: 2, event: "SATUCREANOVA 2026", detail: "Web development, Nawasena" },
-  { place: 3, event: "TECHNOVA 2026", detail: "Web development, Web Transparansi MBG" },
-  { place: 3, event: "INOVENTURE 2025", detail: "Web development, school website" },
-];
-
-async function achievements() {
-  const W = 400, H = 260;
-  const ord = (n) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
-  const rows = ACHIEVEMENTS.map((a, i) => {
-    const y = 92 + i * 60, cx = 48;
-    // A rosette per result; its ribbons hang and swing.
-    const tails = boil(520 + i, (p) => { for (const k of [-1, 1]) { const q = [[k * 3, 8], [k * 11, 8], [k * 15, 34], [k * 9, 29], [k * 4, 34]]; p.fill(q).path([...q, q[0]], { w: 1.2, amp: 0.4, passes: 1 }).hatch(q, { gap: 3, o: 0.6, loose: 1 }); } });
-    const face = boil(530 + i, (p) => {
-      const petals = Array.from({ length: 33 }, (_, k) => { const t = (k * Math.PI) / 16, r = k % 2 ? 17.5 : 21; return [r * Math.cos(t), r * Math.sin(t)]; });
-      p.fill(petals).path(petals, { step: 999, w: 1.4, amp: 0.4 }).oval(0, 0, 14, 14, { w: 1.1, passes: 1 });
-    });
-    return `<g class="up" style="animation-delay:${(0.15 + i * 0.12).toFixed(2)}s">
-<g transform="translate(${cx} ${y})">${swing(0, 0, 5, 2.4, tails, i * 0.8)}${face}<text class="t" x="0" y="5" text-anchor="middle" font-size="13" fill="${C.ink}">${ord(a.place)}</text></g>
-<text class="t" x="86" y="${y}" font-size="19" fill="${C.ink}">${esc(a.event)}</text>
-<text class="b" x="86" y="${y + 20}" font-size="14" fill="${C.mid}">${esc(a.detail)}</text>
-</g>`;
-  }).join("");
-  return svg(W, H, {
-    title: "Achievements",
-    label: `Achievements: ${ACHIEVEMENTS.map((a) => `${ord(a.place)} place at ${a.event}, ${a.detail}`).join("; ")}`,
-    style: (await fonts(["Achievements", ...ACHIEVEMENTS.map((a) => a.event + ord(a.place))].join(""), ACHIEVEMENTS.map((a) => a.detail).join(""))) + css(),
-    body: `${sheet(W, H, { inset: 9, seed: 501 })}${heading(26, 44, "Achievements", "", 24)}
-${flock("M210 60C270 20 330 50 430 14", 9, [[0, 0, 0.6], [-18, 8, 0.5], [-20, -7, 0.45]])}${rows}`,
-  });
-}
-
 // ---------- dividers ----------
 function divider(name) {
   const [W, H] = DIVIDER_SIZE;
@@ -314,7 +283,6 @@ const built = {
   skills: await skills(),
   shop: await shop(),
   killfeed: await killfeed(),
-  achievements: await achievements(),
   footer: await footer(),
   linkedin: await button("LinkedIn", "linkedin", 701),
   portfolio: await button("Portfolio", "vercel", 711),
@@ -331,6 +299,7 @@ if (process.argv.includes("--preview")) {
   const map = Object.fromEntries(Object.entries(built).map(([k, v]) => [k, dataUri(v)]));
   const last365 = await fetchTotal(USER);
   map.rank = dataUri(await renderRankCard(last365));
+  map.achievements = dataUri(await renderAchievementsCard(await fetchAwards(SITE)));
   // The workflow uses its GITHUB_TOKEN; locally the preview borrows the gh CLI login.
   const token = process.env.GITHUB_TOKEN || execSync("gh auth token").toString().trim();
   map.career = dataUri(await renderCareerCard(await fetchStats(USER, token), last365));

@@ -1,4 +1,4 @@
-# Draws the pencil-sketch cards the README links to: views, Spotify, a year in pencil, the climb and activity.
+# Draws the pencil-sketch cards the README links to: views, Spotify, a year in pencil, the climb, achievements and activity.
 # The SVGs are pushed to the `output` branch, which the README links to.
 name: Profile cards
 
@@ -30,6 +30,11 @@ jobs:
         run: node .github/scripts/career-card.mjs ${{ github.repository_owner }} dist/career.svg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Reads the results off the portfolio site. A problem there must not hold back the other cards.
+      - name: Achievements
+        run: node .github/scripts/achievements-card.mjs https://hadrian-rangga-a.code-xpert.my.id/ dist/achievements.svg
+        continue-on-error: true
 
       - name: Profile views
         run: node .github/scripts/views-card.mjs HanzzzBD.hanzzzbd dist/views.svg
