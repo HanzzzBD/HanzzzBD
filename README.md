@@ -31,7 +31,7 @@
 <table>
   <tr>
     <td valign="top" width="50%"><img src="https://raw.githubusercontent.com/HanzzzBD/HanzzzBD/output/rank.svg" width="100%" alt="The climb: contributions in the last 365 days as stations on the Mount Fuji trail" /></td>
-    <td valign="top" width="50%"><img src="./assets/achievements.svg" width="100%" alt="Achievements: 2nd SATUCREANOVA 2026, 3rd TECHNOVA 2026, 3rd INOVENTURE 2025" /></td>
+    <td valign="top" width="50%"><a href="https://hadrian-rangga-a.code-xpert.my.id/#recognition" target="_blank" rel="noopener noreferrer"><img src="https://raw.githubusercontent.com/HanzzzBD/HanzzzBD/output/achievements.svg" width="100%" alt="Achievements: my best competition results, the full list is on my portfolio" /></a></td>
   </tr>
 </table>
 
