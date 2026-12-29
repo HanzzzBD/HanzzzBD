@@ -8,6 +8,11 @@ import { pathToFileURL } from "node:url";
 import { boil, C, css, esc, flock, fonts, heading, sheet, svg, swing } from "./sketch.mjs";
 
 const SHOWN = 3;
+// The site sometimes gives a place ("Bandung") where others give a level. These two were confirmed by hand;
+// a level written on the site itself always wins.
+const LEVELS = { "IDTC 2026": "National", "SATU CREANOVA 2026": "National" };
+const levelOf = (event, scope) =>
+  scope.match(/\b(International|National|Provincial|Regional|City)\b/i)?.[1] ?? LEVELS[event] ?? (/^West Java$/i.test(scope) ? "Provincial" : "");
 const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 const text = (html) => html
   .replace(/<!--[\s\S]*?-->|<[^>]+>/g, "")
@@ -18,9 +23,12 @@ const place = (result) => Number(result.match(/^(\d+)(?:st|nd|rd|th)\b/i)?.[1] ?
 
 export function parseAwards(html) {
   const pick = (block, re) => text(block.match(re)?.[1] ?? "");
-  return html.split(/<div class="award-name"/).slice(1).map((block) => ({
-    event: pick(block, /<h3[^>]*>([\s\S]*?)<\/h3>/),
-    field: pick(block, /<\/h3>\s*<span[^>]*>([\s\S]*?)<\/span>/).split(" / ").join(", "),
+  return html.split(/<div class="award-name"/).slice(1).map((block) => {
+    const event = pick(block, /<h3[^>]*>([\s\S]*?)<\/h3>/);
+    const [field = "", scope = ""] = pick(block, /<\/h3>\s*<span[^>]*>([\s\S]*?)<\/span>/).split(" / ");
+    return { block, event, field, scope, level: levelOf(event, scope) };
+  }).map(({ block, ...award }) => ({
+    ...award,
     result: pick(block, /class="award-result[^"]*"[^>]*>([\s\S]*?)<\/span>/),
     year: pick(block, /class="award-year[^"]*"[^>]*>([\s\S]*?)<\/span>/),
   })).filter((a) => a.event && a.result)
@@ -42,7 +50,7 @@ export async function renderAchievementsCard(awards) {
   const rows = awards.slice(0, SHOWN).map((a) => {
     const placed = place(a.result) < Infinity;
     const size = Math.max(14, Math.min(19, 520 / a.event.length)); // long names shrink before they are cut
-    return { size, badge: placed ? a.result.split(" ")[0] : "★", event: clip(a.event, Math.floor(280 / (size * 0.56))), detail: clip(placed ? a.field : `${a.result}, ${a.field}`, 38) };
+    return { size, badge: placed ? a.result.split(" ")[0] : "★", event: clip(a.event, Math.floor(280 / (size * 0.56))), detail: clip([placed ? (a.level ? `${a.level} level` : a.scope) : `${a.level} ${a.result}`.trim(), a.field].filter(Boolean).join(", "), 38) };
   });
   const rest = awards.length - rows.length, more = rest > 0 ? `+${rest} more` : "";
   const rowEls = rows.map((a, i) => {
@@ -61,7 +69,7 @@ export async function renderAchievementsCard(awards) {
   }).join("");
   return svg(W, H, {
     title: "Achievements",
-    label: `Achievements: ${awards.map((a) => `${a.result}, ${a.event}${a.event.includes(a.year) ? "" : ` ${a.year}`}`).join("; ")}`,
+    label: `Achievements: ${awards.map((a) => `${a.result}, ${a.event}${a.event.includes(a.year) ? "" : ` ${a.year}`}${a.level ? `, ${a.level.toLowerCase()} level` : ""}`).join("; ")}`,
     style: (await fonts(["Achievements", ...rows.map((a) => a.event + a.badge)].join(""), [more, ...rows.map((a) => a.detail)].join(""))) + css(),
     body: `${sheet(W, H, { inset: 9, seed: 501 })}${heading(26, 44, "Achievements", "", 24)}
 ${flock("M200 62C250 30 300 56 430 60", 9, [[0, 0, 0.6], [-18, 8, 0.5], [-20, -7, 0.45]])}
