@@ -1,11 +1,11 @@
-// Profile views as a Mobile Legends-style button, matching the LinkedIn/Portfolio/Instagram buttons.
+// Profile views as a sketched button, matching the LinkedIn/Portfolio/Instagram buttons.
 // visitor-badge.laobi.icu still does the counting: the README keeps its badge as a 1px image, and
 // this script reads the total with query_only=true, which does not add a view.
 // Run hourly by the profile workflow: node .github/scripts/views-card.mjs <page_id> <out.svg>
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
-import { C, cham, fontFace, FONT_CSS, uniq } from "./rank-card.mjs";
+import { arc, boil, C, css, fonts, spline, still, svg } from "./sketch.mjs";
 
 export async function fetchViews(pageId) {
   const svg = await (await fetch(`https://visitor-badge.laobi.icu/badge?page_id=${encodeURIComponent(pageId)}&query_only=true`)).text();
@@ -20,41 +20,17 @@ export async function fetchViews(pageId) {
 
 export async function renderViewsCard(views) {
   const W = 240, H = 60;
-  const label = "SPECTATORS // 04";
   const value = views.toLocaleString("en-US");
-  const display = await fontFace("Anton", 400, uniq([value, "VIEWS"]));
-  const h6 = await fontFace("Rajdhani", 600, uniq([label, "LIVE"]));
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${value} profile views">
-<title>${value} profile views</title>
-<style>${display}${h6}
-${FONT_CSS}
-.blink{animation:blink 1.6s ease-in-out infinite}
-@keyframes blink{50%{opacity:.25}}
-.look{transform-origin:30px 30px;animation:look 4s ease-in-out infinite}
-@keyframes look{0%,40%,100%{transform:translateX(0)}50%,60%{transform:translateX(-3px)}70%,80%{transform:translateX(3px)}}
-@media (prefers-reduced-motion: reduce){*{animation:none!important}}
-</style>
-<defs>
-  <clipPath id="c"><path d="${cham(0, 0, W, H, 12)}"/></clipPath>
-  <clipPath id="eye"><path d="M15 30Q30 15 45 30Q30 45 15 30Z"/></clipPath>
-  <linearGradient id="s" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".14"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <linearGradient id="gold" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ffd77a"/><stop offset="1" stop-color="#c98a22"/></linearGradient>
-  <linearGradient id="tab" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2459c0"/><stop offset="1" stop-color="#11307a"/></linearGradient>
-</defs>
-<g clip-path="url(#c)">
-  <rect width="${W}" height="${H}" fill="url(#tab)"/>
-  <rect x="60" y="1" width="${W - 60}" height="1.5" fill="#bcd6ff" opacity=".45"/>
-  <rect width="60" height="${H}" fill="url(#gold)"/>
-  <path d="M15 30Q30 15 45 30Q30 45 15 30Z" fill="${C.bg}"/>
-  <g clip-path="url(#eye)"><g class="look"><circle cx="30" cy="30" r="6.5" fill="${C.gold}"/><circle cx="30" cy="30" r="2.6" fill="${C.bg}"/></g></g>
-  <rect x="60" y="${H - 3}" width="${W - 60}" height="3" fill="${C.gold}" opacity=".5"/>
-  <rect x="-80" y="0" width="80" height="${H}" fill="url(#s)" transform="skewX(-20)"><animate attributeName="x" values="-80;${W + 80}" dur="3.5s" begin="1.2s" repeatCount="indefinite"/></rect>
-</g>
-<path d="${cham(0.75, 0.75, W - 1.5, H - 1.5, 12)}" fill="none" stroke="${C.edge}" stroke-opacity=".7" stroke-width="1.5"/>
-<text class="h6" x="76" y="24" font-size="11" letter-spacing="3" fill="${C.cyan}">${label}</text>
-<text class="d" x="76" y="47" font-size="23" letter-spacing="1.5" fill="${C.cream}">${value}<tspan font-size="14" dx="6" letter-spacing="2" fill="${C.muted}">VIEWS</tspan></text>
-<g class="blink"><circle cx="${W - 44}" cy="30" r="3.5" fill="${C.cyan}"/><text class="h6" x="${W - 36}" y="34" font-size="11" letter-spacing="2" fill="${C.cyan}">LIVE</text></g>
-</svg>`;
+  const lid = spline([[14, 31], [22, 21], [32, 18], [42, 22], [49, 31]]), low = spline([[49, 31], [41, 39], [31, 42], [21, 39], [14, 31]]);
+  return svg(W, H, {
+    title: `${value} profile views`, label: `${value} profile views`,
+    style: (await fonts(value, "views")) + css(".look{animation:look 5s ease-in-out infinite}@keyframes look{0%,40%,100%{transform:none}50%,62%{transform:translateX(-6px)}72%,84%{transform:translateX(6px)}}"),
+    body: `<rect width="${W}" height="${H}" fill="${C.paper}"/>
+${boil(721, (p) => p.box(6, 6, W - 12, H - 12, { w: 1.6, over: 4, passes: 2 }))}
+${boil(722, (p) => p.path(lid, { w: 1.9, step: 999 }).path(low, { w: 1.4, step: 999 }).line(20, 19, 16, 13, { w: 1.3, passes: 1 }).line(32, 15, 32, 9, { w: 1.3, passes: 1 }).line(43, 19, 48, 13, { w: 1.3, passes: 1 }))}
+<g class="look">${still(723, (p) => p.oval(32, 30, 7, 7, { w: 1.5, amp: 0.3 }).hatch(arc(32, 30, 7, 7), { gap: 2.2, o: 0.8, loose: 0 }))}</g>
+<text class="t" x="66" y="40" font-size="27" fill="${C.ink}">${value}<tspan class="b" font-size="20" dx="8" fill="${C.mid}">views</tspan></text>`,
+  });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

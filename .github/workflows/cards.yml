@@ -1,4 +1,4 @@
-# Draws the Mobile Legends-style cards the README links to: views, Spotify, Land of Dawn, rank and match history.
+# Draws the pencil-sketch cards the README links to: views, Spotify, a year in pencil, the climb and activity.
 # The SVGs are pushed to the `output` branch, which the README links to.
 name: Profile cards
 
@@ -23,10 +23,10 @@ jobs:
         with:
           node-version: 22
 
-      - name: Rank card
+      - name: The climb
         run: node .github/scripts/rank-card.mjs ${{ github.repository_owner }} dist/rank.svg
 
-      - name: Match history card
+      - name: Activity
         run: node .github/scripts/career-card.mjs ${{ github.repository_owner }} dist/career.svg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -41,7 +41,7 @@ jobs:
           SPOTIFY_CLIENT_SECRET: ${{ secrets.SPOTIFY_CLIENT_SECRET }}
           SPOTIFY_REFRESH_TOKEN: ${{ secrets.SPOTIFY_REFRESH_TOKEN }}
 
-      - name: Land of Dawn
+      - name: A year in pencil
         run: node .github/scripts/range-card.mjs ${{ github.repository_owner }} dist/range.svg
 
       - uses: crazy-max/ghaction-github-pages@v4

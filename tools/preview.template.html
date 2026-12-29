@@ -4,16 +4,16 @@
 /* Layout: a faithful GitHub profile frame (sidebar + README card) with a small control bar above it. */
 :root {
   --bg: #ffffff; --fg: #1f2328; --muted: #59636e; --border: #d1d9e0; --subtle: #f6f8fa;
-  --accent: #0969da; --gold: #c98a22; --btn: #f6f8fa; --btn-hover: #eef1f4;
+  --accent: #0969da; --dot: #6b6b72; --btn: #f6f8fa; --btn-hover: #eef1f4;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --border: #30363d; --subtle: #151b23;
-  --accent: #4493f8; --gold: #f0b84a; --btn: #212830; --btn-hover: #262c36; color-scheme: dark } }
+  --accent: #4493f8; --dot: #b9b9bf; --btn: #212830; --btn-hover: #262c36; color-scheme: dark } }
 :root[data-theme="dark"] {
   --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --border: #30363d; --subtle: #151b23;
-  --accent: #4493f8; --gold: #f0b84a; --btn: #212830; --btn-hover: #262c36; color-scheme: dark }
+  --accent: #4493f8; --dot: #b9b9bf; --btn: #212830; --btn-hover: #262c36; color-scheme: dark }
 
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
@@ -23,7 +23,7 @@ body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-s
 .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
   padding-bottom: 16px; margin-bottom: 24px; border-bottom: 1px solid var(--border); }
 .bar h1 { margin: 0; font-size: 16px; font-weight: 600; display: flex; gap: 8px; align-items: center; }
-.bar h1 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--gold); }
+.bar h1 .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--dot); }
 .bar p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
@@ -81,7 +81,7 @@ pre.src { margin: 0; padding: 16px; overflow-x: auto; font: 12px/1.6 var(--mono)
 <div class="wrap">
   <header class="bar">
     <div>
-      <h1><span class="dot"></span>Mobile Legends theme: GitHub profile preview</h1>
+      <h1><span class="dot"></span>Pencil sketch theme: GitHub profile preview</h1>
       <p>Rendered the way github.com/HanzzzBD will show it. Stats cards are a snapshot from today.</p>
     </div>
     <div class="controls">
@@ -107,7 +107,7 @@ pre.src { margin: 0; padding: 16px; overflow-x: auto; font: 12px/1.6 var(--mono)
       <p class="bio">programmer • competitive programming • lifelong learner</p>
       <ul>
         <li><svg viewBox="0 0 16 16"><path d="m12.596 11.596-3.535 3.536a1.5 1.5 0 0 1-2.122 0l-3.535-3.536a6.5 6.5 0 1 1 9.192-9.193 6.5 6.5 0 0 1 0 9.193Zm-1.06-8.132v-.001a5 5 0 1 0-7.072 7.072L8 14.07l3.536-3.534a5 5 0 0 0 0-7.072ZM8 9a2 2 0 1 1-.001-3.999A2 2 0 0 1 8 9Z"/></svg>Bandung, Indonesia</li>
-        <li><svg viewBox="0 0 16 16"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"/></svg>portofolio-90.vercel.app</li>
+        <li><svg viewBox="0 0 16 16"><path d="m7.775 3.275 1.25-1.25a3.5 3.5 0 1 1 4.95 4.95l-2.5 2.5a3.5 3.5 0 0 1-4.95 0 .751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018 1.998 1.998 0 0 0 2.83 0l2.5-2.5a2.002 2.002 0 0 0-2.83-2.83l-1.25 1.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042Zm-4.69 9.64a1.998 1.998 0 0 0 2.83 0l1.25-1.25a.751.751 0 0 1 1.042.018.751.751 0 0 1 .018 1.042l-1.25 1.25a3.5 3.5 0 1 1-4.95-4.95l2.5-2.5a3.5 3.5 0 0 1 4.95 0 .751.751 0 0 1-.018 1.042.751.751 0 0 1-1.042.018 1.998 1.998 0 0 0-2.83 0l-2.5 2.5a1.998 1.998 0 0 0 0 2.83Z"/></svg>hadrian-rangga-a.code-xpert.my.id</li>
       </ul>
     </aside>
 
@@ -116,26 +116,25 @@ pre.src { margin: 0; padding: 16px; overflow-x: auto; font: 12px/1.6 var(--mono)
 
       <div class="readme" id="pane-preview">
         <div class="center">
-          <img src="{{hero}}" width="100%" alt="Hero select: Hadrian Rangga Ardiantara">
+          <img src="{{hero}}" width="100%" alt="Hadrian Rangga Ardiantara, pencil sketch landscape">
           <div class="badges">
             <img src="{{linkedin}}" height="44" alt="LinkedIn"><img src="{{portfolio}}" height="44" alt="Portfolio"><img src="{{instagram}}" height="44" alt="Instagram"><img src="{{views}}" height="44" alt="Profile views">
           </div>
-          <img src="{{divider}}" width="100%" alt="">
+          <img src="{{divider-birds}}" width="100%" alt="">
           <img src="{{skills}}" width="100%" alt="Skills">
-          <img src="{{divider}}" width="100%" alt="">
-          <img src="{{shop}}" width="100%" alt="Item shop">
-          <img src="{{divider}}" width="100%" alt="">
-          <img src="{{killfeed}}" width="100%" alt="Battle report">
-          <img src="{{divider}}" width="100%" alt="">
-          <img src="{{range}}" width="100%" alt="Land of Dawn">
-          <img src="{{career}}" width="100%" alt="Match history">
-          <img src="{{divider}}" width="100%" alt="">
+          <img src="{{divider-boat}}" width="100%" alt="">
+          <img src="{{shop}}" width="100%" alt="Tech stack">
+          <img src="{{divider-lanterns}}" width="100%" alt="">
+          <img src="{{killfeed}}" width="100%" alt="Field notes">
+          <img src="{{divider-wind}}" width="100%" alt="">
+          <img src="{{range}}" width="100%" alt="A year in pencil">
+          <img src="{{career}}" width="100%" alt="Activity">
+          <img src="{{divider-ripples}}" width="100%" alt="">
           <table><tr>
-            <td><img src="{{rank}}" width="100%" alt="Ranked tier"></td>
+            <td><img src="{{rank}}" width="100%" alt="The climb"></td>
             <td><img src="{{achievements}}" width="100%" alt="Achievements"></td>
           </tr></table>
-          <img src="{{footer}}" width="100%" alt="Victory">
-          <sub style="color:var(--muted);font-size:11px;line-height:1.4">Mobile Legends: Bang Bang assets (rank icons, hero icons, item icons, turret, MVP badge, Battle Points and gold icons, Land of Dawn map) belong to Moonton. This is a fan-made profile, not affiliated with or endorsed by Moonton.</sub>
+          <img src="{{footer}}" width="100%" alt="Thank you">
           <p class="note">Optional Spotify card (shown here with sample tracks; add it to the README once its secrets are set):</p>
           <img src="{{spotify}}" width="400" alt="Recently played on Spotify">
         </div>
@@ -150,23 +149,24 @@ pre.src { margin: 0; padding: 16px; overflow-x: auto; font: 12px/1.6 var(--mono)
 <pre>HanzzzBD/
 ├── README.md
 ├── assets/
-│   ├── hero.svg          <i>hero select screen with CONFIRM</i>
-│   ├── skills.svg        <i>passive / skill 1 / skill 2 / ultimate cards</i>
-│   ├── shop.svg          <i>tech stack as the item shop</i>
-│   ├── killfeed.svg      <i>battle report and kill feed</i>
-│   ├── achievements.svg  <i>competition medals with the MVP badge</i>
-│   ├── linkedin.svg      <i>chat button</i>
-│   ├── portfolio.svg     <i>chat button</i>
-│   ├── instagram.svg     <i>chat button</i>
-│   ├── divider.svg       <i>lane ticker with a gold diamond</i>
-│   └── footer.svg        <i>VICTORY screen</i>
+│   ├── hero.svg          <i>the landscape, cut into moving layers</i>
+│   ├── skills.svg        <i>four skills, four views</i>
+│   ├── shop.svg          <i>tech stack as a market street</i>
+│   ├── killfeed.svg      <i>field notes above a train on a viaduct</i>
+│   ├── achievements.svg  <i>competition results as rosettes</i>
+│   ├── linkedin.svg      <i>sketched button</i>
+│   ├── portfolio.svg     <i>sketched button</i>
+│   ├── instagram.svg     <i>sketched button</i>
+│   ├── divider-*.svg     <i>birds, boat, lanterns, wind, ripples</i>
+│   └── footer.svg        <i>torii in the sea, thank you</i>
 └── .github/
-    ├── workflows/cards.yml     <i>hourly views, Land of Dawn, rank + match history</i>
-    ├── scripts/rank-card.mjs   <i>contributions to Warrior…Mythical Immortal</i>
+    ├── workflows/cards.yml     <i>hourly views, year in pencil, climb + activity</i>
+    ├── scripts/rank-card.mjs   <i>contributions as stations up Mount Fuji</i>
     ├── scripts/career-card.mjs <i>streaks, stats, languages</i>
-    ├── scripts/range-card.mjs  <i>contributions as Land of Dawn targets</i>
+    ├── scripts/range-card.mjs  <i>contributions shaded in by a pencil</i>
     ├── scripts/views-card.mjs  <i>profile views, refreshed hourly</i>
-    └── mlbb/                   <i>rank icons, hero icons, turret, Land of Dawn map</i></pre>
+    ├── sketch.mjs             <i>the pencil: lines, hatching, line boil</i>
+    └── scenes.mjs             <i>the landscapes</i></pre>
     <ol>
       <li>Push the files above to the repo named exactly <code>HanzzzBD</code> (public), on <code>main</code>.</li>
       <li>Open the Actions tab, run <code>Profile cards</code> once. It creates the <code>output</code> branch the live cards read from.</li>

@@ -1,14 +1,15 @@
-// Draws the Mobile Legends-style "match history" card: contributions, streaks, battle stats and languages.
+// The activity card: contributions, streaks, totals and languages, over a mountain ridge that is really a
+// chart of the last 20 weeks.
 // Replaces the github-readme-stats and streak-stats cards. Public repositories only.
 // Run by the profile workflow: GITHUB_TOKEN=... node .github/scripts/career-card.mjs <user> <out.svg>
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
-import { C, cham, fetchTotal, fontFace, FONT_CSS, headBar, rankFor, rankIcon, screenBg, screenDefs, screenFrame, uniq } from "./rank-card.mjs";
+import { fetchTotal, rankFor } from "./rank-card.mjs";
+import { boil, C, css, esc, flock, fonts, heading, loop, sheet, svg } from "./sketch.mjs";
+import { ridge } from "./scenes.mjs";
 
-const ROW = "#15224a";
-const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 async function gql(token, query, variables) {
   const res = await fetch("https://api.github.com/graphql", {
@@ -76,7 +77,7 @@ export async function fetchStats(user, token) {
   };
 }
 
-// MLBB kill-streak medals, earned from the last 365 days of contributions.
+// Stamps for the trail book, earned from the last 365 days of contributions.
 export function ceremonies(days) {
   const year = days.slice(-365);
   let run = 0, best = 0, gap = 0, comeback = false;
@@ -89,10 +90,10 @@ export function ceremonies(days) {
   }
   const weekend = (d) => [0, 6].includes(new Date(`${d.date}T00:00:00Z`).getUTCDay());
   return [
-    { name: "LEGENDARY", rule: "7-DAY STREAK", earned: best >= 7 },
-    { name: "SAVAGE", rule: "5+ IN ONE DAY", earned: year.some((d) => d.contributionCount >= 5) },
-    { name: "COMEBACK", rule: "BACK AFTER 30+ DAYS", earned: comeback },
-    { name: "MANIAC", rule: "10+ ON A WEEKEND", earned: year.some((d) => weekend(d) && d.contributionCount >= 10) },
+    { name: "Seven Sunrises", rule: "7-day streak", earned: best >= 7 },
+    { name: "Downpour", rule: "5+ in one day", earned: year.some((d) => d.contributionCount >= 5) },
+    { name: "Spring Again", rule: "Back after 30+ days", earned: comeback },
+    { name: "Weekend Hike", rule: "10+ on a weekend", earned: year.some((d) => weekend(d) && d.contributionCount >= 10) },
   ];
 }
 
@@ -117,155 +118,87 @@ const fmt = (iso, year = false) => {
   const [y, m, d] = iso.split("-").map(Number);
   return `${MONTHS[m - 1]} ${d}${year ? `, ${y}` : ""}`;
 };
-const range = (s, e, year) => (!s ? "NO ACTIVE STREAK" : s === e ? fmt(s, year) : `${fmt(s)} – ${fmt(e, year)}`);
-// The MLBB announcer, one call per streak length.
-const badgeFor = (n) => ["NO STREAK", "FIRST BLOOD", "DOUBLE KILL", "TRIPLE KILL", "MANIAC"][n] ?? "SAVAGE";
+const range = (s, e, year) => (!s ? "No active streak" : s === e ? fmt(s, year) : `${fmt(s)} – ${fmt(e, year)}`);
 
-function medal(c, x, y) {
-  const w = 120, h = 50, on = c.earned;
-  return `<g opacity="${on ? 1 : 0.55}"><title>${c.name}: ${c.rule.toLowerCase()}${on ? "" : " (locked)"}</title>
-  <path d="${cham(x, y, w, h, 10)}" fill="${on ? "#2a2110" : C.panel}" stroke="${on ? C.gold : C.line}"/>
-  ${on ? `<path d="${cham(x, y, w, h, 10)}" fill="none" stroke="${C.gold}" stroke-width="2" opacity="0"><animate attributeName="opacity" values="0;.9;0" dur="2.6s" repeatCount="indefinite"/></path>` : ""}
-  <text class="t" x="${x + w / 2}" y="${y + 25}" text-anchor="middle" font-size="13" fill="${on ? C.gold : C.muted}">${c.name}</text>
-  <text class="h6" x="${x + w / 2}" y="${y + 41}" text-anchor="middle" font-size="9.5" letter-spacing=".8" fill="${on ? C.cream : C.muted}">${on ? c.rule : "LOCKED"}</text>
-</g>`;
+// Eight languages in one ink: each gets its own hatching instead of a colour.
+const INKS = [
+  { angle: -55, gap: 2.4, w: 1.6, o: 0.95 }, { angle: 35, gap: 3.6, w: 1.4, o: 0.8, cross: true }, { angle: -55, gap: 5, w: 1.2, o: 0.75 }, { angle: 90, gap: 4, w: 1.2, o: 0.7 },
+  { angle: 0, gap: 4.5, w: 1.2, o: 0.7 }, { angle: 45, gap: 6, w: 1.1, o: 0.6 }, { angle: 90, gap: 8, w: 1, o: 0.55 }, { angle: 0, gap: 40, w: 0.8, o: 0.4 },
+];
+function swatch(p, x, y, w, h, i) {
+  const ink = INKS[i % INKS.length], q = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  p.hatch(q, { ...ink, loose: 0.5 });
+  if (ink.cross) p.hatch(q, { ...ink, angle: ink.angle - 90, loose: 0.5 });
+  return p.box(x, y, w, h, { w: 1.3, over: 1.5, amp: 0.4 });
+}
+
+function stamp(c, x, y, i) {
+  const w = 172, h = 62;
+  return `<g opacity="${c.earned ? 1 : 0.6}"><title>${c.name}: ${c.rule}${c.earned ? "" : " (not yet)"}</title>
+${boil(1010 + i, (p) => { p.box(x, y, w, h, { w: c.earned ? 1.7 : 1, o: c.earned ? 0.85 : 0.5, over: 4, passes: c.earned ? 2 : 1 }); if (c.earned) p.hatch([[x + 2, y + 2], [x + 15, y + 2], [x + 15, y + h - 2], [x + 2, y + h - 2]], { gap: 3.4, o: 0.7, loose: 1 }); })}
+<text class="t" x="${x + 26}" y="${y + 28}" font-size="18" fill="${C.ink}">${c.name}</text>
+<text class="b" x="${x + 26}" y="${y + 49}" font-size="14.5" fill="${C.mid}">${c.earned ? c.rule : "Not yet"}</text></g>`;
 }
 
 export async function renderCareerCard(stats, last365) {
-  const W = 1200, H = 552;
+  const W = 1200, H = 736;
   const total = stats.days.reduce((a, d) => a + d.contributionCount, 0);
   const { current, longest } = streaks(stats.days);
   const r = rankFor(last365);
-  const rankSub = `${r.stars} ${r.stars === 1 ? "STAR" : "STARS"}  ·  LAST 365 DAYS`;
-  const since = `${fmt(stats.createdAt.slice(0, 10), true)} – PRESENT`;
-  const badge = badgeFor(current.len);
-  const cer = ceremonies(stats.days);
-
+  const stamps = ceremonies(stats.days);
+  const unit = (n) => (n === 1 ? "day" : "days");
   const kpis = [
-    { label: "TOTAL CONTRIBUTIONS", value: total.toLocaleString("en-US"), unit: "", sub: since },
-    { label: "CURRENT STREAK", value: String(current.len), unit: current.len === 1 ? "DAY" : "DAYS", sub: range(current.start, current.end, false), hot: true },
-    { label: "LONGEST STREAK", value: String(longest.len), unit: longest.len === 1 ? "DAY" : "DAYS", sub: range(longest.start, longest.end, true) },
+    { label: "Total contributions", value: total.toLocaleString("en-US"), unit: "", sub: `Since ${fmt(stats.createdAt.slice(0, 10), true)}` },
+    { label: "Current streak", value: String(current.len), unit: unit(current.len), sub: range(current.start, current.end, false) },
+    { label: "Longest streak", value: String(longest.len), unit: unit(longest.len), sub: range(longest.start, longest.end, true) },
   ];
   const rows = [
-    ["COMMITS", "LAST YEAR", stats.commits],
-    ["PULL REQUESTS", "", stats.prs],
-    ["ISSUES", "", stats.issues],
-    ["STARS EARNED", "", stats.stars],
-    ["CONTRIBUTED TO", "LAST YEAR", stats.contributedTo],
+    ["Commits", "last year", stats.commits], ["Pull requests", "", stats.prs], ["Issues", "", stats.issues],
+    ["Stars earned", "", stats.stars], ["Contributed to", "last year", stats.contributedTo],
   ];
   const langs = stats.languages;
-  const rankSize = r.name.length > 14 ? 16 : 22;
+  const sub = `Public repos, now at the ${r.name}`;
 
-  const cinzel = await fontFace("Cinzel", 900, uniq(["MATCH HISTORY", r.name, ...cer.map((c) => c.name)]));
-  const display = await fontFace("Anton", 400, uniq([...kpis.map((k) => k.value), ...rows.map((r) => String(r[2]))]));
-  const h6 = await fontFace("Rajdhani", 600, uniq(["CLASSIC & RANKED // PUBLIC REPOS", "LOCKED", rankSub, ...cer.map((c) => c.rule), ...kpis.map((k) => k.label + k.sub), ...rows.map((r) => r[0] + r[1])]));
-  const h7 = await fontFace("Rajdhani", 700, uniq(["BATTLE STATS", "EMBLEM // LANGUAGES", badge, "DAYS", ...langs.map((l) => l.name.toUpperCase())]));
-  const mono = await fontFace("JetBrains Mono", 500, "0123456789.%");
+  const colW = 368;
+  const kpiEls = kpis.map((k, i) => { const x = 48 + i * colW; return `<g class="up" style="animation-delay:${(0.1 + i * 0.1).toFixed(1)}s">
+<text class="b" x="${x}" y="164" font-size="19" fill="${C.mid}">${k.label}</text>
+<text class="t" x="${x}" y="228" font-size="62" fill="${C.ink}">${k.value}${k.unit ? `<tspan class="b" font-size="22" dx="10" fill="${C.mid}">${k.unit}</tspan>` : ""}</text>
+<text class="b" x="${x}" y="260" font-size="18" fill="${C.ink}">${esc(k.sub)}</text></g>`; }).join("");
 
-  // KPI row
-  const kw = 357, kh = 150, ky = 136;
-  let kpiEls = "";
-  kpis.forEach((k, i) => {
-    const x = 48 + i * (kw + 16);
-    kpiEls += `<g class="rise" style="animation-delay:${(0.15 + i * 0.1).toFixed(2)}s">
-  <path d="${cham(x, ky, kw, kh, 14)}" fill="url(#mbPanel)" stroke="${k.hot ? C.gold : C.edge}" stroke-opacity="${k.hot ? 0.8 : 0.45}"/>
-  <rect x="${x + 14}" y="${ky}" width="48" height="3" fill="${C.gold}"/>
-  <text class="h6" x="${x + 24}" y="${ky + 36}" font-size="13" letter-spacing="3" fill="${C.muted}">${k.label}</text>
-  <text class="d" x="${x + 24}" y="${ky + 104}" font-size="60" fill="${k.hot ? C.gold : C.cream}">${esc(k.value)}${k.unit ? `<tspan class="h7" font-size="18" dx="8" letter-spacing="2" fill="${C.muted}">${k.unit}</tspan>` : ""}</text>
-  <text class="h6" x="${x + 24}" y="${ky + 132}" font-size="14" letter-spacing="1.5" fill="${C.soft}">${esc(k.sub)}</text>
-</g>`;
-  });
-  // Announcer badge on the current streak panel, sparkline of the last 20 weeks on the total panel.
-  const bx = 48 + kw + 16, bw = badge.length * 9 + 28;
-  kpiEls += `<g class="badge"><path d="${cham(bx + kw - 24 - bw, ky + 20, bw, 26, 7)}" fill="${current.len ? C.red : C.line}"/><text class="h7" x="${bx + kw - 24 - bw / 2}" y="${ky + 38}" text-anchor="middle" font-size="14" letter-spacing="2" fill="${C.cream}">${badge}</text></g>`;
-  const weeks = [];
-  for (let i = stats.days.length - 1; i >= 0 && weeks.length < 140; i--) weeks.push(stats.days[i].contributionCount);
-  const weekly = [];
-  for (let i = 0; i < 20; i++) weekly.unshift(weeks.slice(i * 7, i * 7 + 7).reduce((a, b) => a + b, 0));
-  const maxW = Math.max(1, ...weekly);
-  const sx = 48 + 210, sy = ky + 112;
-  const spark = weekly
-    .map((v, i) => {
-      const h = Math.max(2, (v / maxW) * 56);
-      return `<rect class="bar" x="${sx + i * 6.5}" y="${(sy - h).toFixed(1)}" width="4" height="${h.toFixed(1)}" fill="${i === weekly.length - 1 ? C.gold : C.cyan}" fill-opacity="${i === weekly.length - 1 ? 1 : 0.55}" style="animation-delay:${(0.5 + i * 0.03).toFixed(2)}s;transform-origin:0 ${sy}px"/>`;
-    })
-    .join("");
+  // The last 20 weeks, oldest on the left.
+  const recent = stats.days.slice(-140).map((d) => d.contributionCount);
+  const weekly = Array.from({ length: 20 }, (_, i) => recent.slice(Math.max(0, recent.length - (20 - i) * 7), recent.length - (19 - i) * 7).reduce((a, b) => a + b, 0));
+  const best = weekly.indexOf(Math.max(...weekly)), ry = 440;
+  const { art, peaks } = ridge(48, ry, W - 96, 112, weekly, 1001);
+  const bestText = `${weekly[best]} in the best week`;
+  const bx = Math.min(W - 160, Math.max(160, peaks[best][0]));
 
-  // Battle stats
-  const py = 302, ph = 226;
-  const lw = 540;
-  let rowEls = "";
-  rows.forEach(([label, note, value], i) => {
-    const y = py + 52 + i * 32;
-    rowEls += `<g class="fade" style="animation-delay:${(0.5 + i * 0.08).toFixed(2)}s">
-  ${i % 2 === 0 ? `<path d="${cham(72, y, lw - 48, 28, 6)}" fill="${ROW}"/>` : ""}
-  <text class="h6" x="86" y="${y + 19}" font-size="16" letter-spacing="1" fill="${C.soft}">${label}${note ? `<tspan font-size="12" dx="8" letter-spacing="2" fill="${C.muted}">${note}</tspan>` : ""}</text>
-  <text class="d" x="${48 + lw - 38}" y="${y + 22}" text-anchor="end" font-size="22" fill="${C.cream}">${value}</text>
-</g>`;
-  });
-
-  // Languages
-  const lx = 604, lwR = 548, barX = lx + 24, barW = lwR - 48;
+  const py = 520, lx = 640, barW = W - 48 - lx;
+  const rowEls = rows.map(([k, note, v], i) => `<text class="b" x="48" y="${py + 40 + i * 34}" font-size="20" fill="${C.ink}">${k}${note ? `<tspan font-size="16" dx="8" fill="${C.mid}">${note}</tspan>` : ""}</text><text class="t" x="560" y="${py + 40 + i * 34}" text-anchor="end" font-size="24" fill="${C.ink}">${v.toLocaleString("en-US")}</text>`).join("");
+  const rules = boil(1003, (p) => { for (let i = 0; i < rows.length; i++) p.line(48, py + 50 + i * 34, 560, py + 50 + i * 34, { w: 0.9, o: 0.35, passes: 1 }); });
+  const shown = langs.reduce((a, l) => a + l.pct, 0) || 1;
   let acc = 0;
-  const segs = langs
-    .map((l) => {
-      const w = (l.pct / 100) * barW;
-      const el = `<rect x="${(barX + acc).toFixed(1)}" y="${py + 54}" width="${Math.max(0, w - 2).toFixed(1)}" height="10" fill="${l.color}"/>`;
-      acc += w;
-      return el;
-    })
-    .join("");
-  const colW = (barW - 24) / 2;
-  const langEls = langs
-    .map((l, i) => {
-      const x = barX + (i % 2) * (colW + 24);
-      const y = py + 100 + Math.floor(i / 2) * 30;
-      return `<g class="fade" style="animation-delay:${(0.7 + i * 0.06).toFixed(2)}s"><rect x="${x}" y="${y - 10}" width="9" height="9" transform="rotate(45 ${x + 4.5} ${y - 5.5})" fill="${l.color}"/><text class="h7" x="${x + 20}" y="${y}" font-size="16" letter-spacing=".5" fill="${C.cream}">${esc(l.name.toUpperCase())}</text><text class="m" x="${x + colW}" y="${y}" text-anchor="end" font-size="13" fill="${C.muted}">${l.pct.toFixed(1)}%</text></g>`;
-    })
-    .join("");
+  const bar = boil(1004, (p) => { acc = 0; langs.forEach((l, i) => { const w = (l.pct / shown) * barW; swatch(p, lx + acc, py + 20, Math.max(2, w - 3), 26, i); acc += w; }); });
+  const keyEls = langs.map((l, i) => { const x = lx + (i % 2) * (barW / 2 + 10), y = py + 84 + Math.floor(i / 2) * 32; return `<text class="b" x="${x + 32}" y="${y}" font-size="19" fill="${C.ink}">${esc(l.name)}</text><text class="b" x="${x + barW / 2 - 14}" y="${y}" text-anchor="end" font-size="17" fill="${C.mid}">${l.pct.toFixed(1)}%</text>`; }).join("");
+  const keys = boil(1005, (p) => langs.forEach((_, i) => swatch(p, lx + (i % 2) * (barW / 2 + 10), py + 69 + Math.floor(i / 2) * 32, 20, 16, i)));
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Match history: ${total} total contributions since ${fmt(stats.createdAt.slice(0, 10), true)}, current streak ${current.len} days, longest streak ${longest.len} days. ${stats.commits} commits last year, ${stats.prs} pull requests, ${stats.issues} issues, ${stats.stars} stars. Top languages: ${langs.map((l) => `${l.name} ${l.pct.toFixed(1)}%`).join(", ")}.">
-<title>Match history</title>
-<style>${cinzel}${display}${h6}${h7}${mono}
-${FONT_CSS}
-.rise{opacity:0;animation:rise .6s cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-.fade{opacity:0;animation:fade .5s forwards}
-@keyframes fade{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
-.bar{transform:scaleY(0);animation:bar .5s cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes bar{to{transform:scaleY(1)}}
-.badge{opacity:0;animation:fade .3s .6s forwards,pulse 2.4s 1s ease-in-out infinite}
-@keyframes pulse{50%{opacity:.55}}
-@media (prefers-reduced-motion: reduce){*{animation:none!important}.rise,.fade,.badge{opacity:1}.bar{transform:none}}
-</style>
-<defs>
-  ${screenDefs(W, H, 24)}
-  <clipPath id="langBar"><rect x="${barX}" y="${py + 50}" width="0" height="18"><animate attributeName="width" from="0" to="${barW}" dur="1.1s" begin=".6s" fill="freeze" calcMode="spline" keySplines=".2 .8 .2 1" keyTimes="0;1"/></rect></clipPath>
-</defs>
-${screenBg(W, H, 24)}
-${headBar(48, 54, 280, 42)}
-<text class="t" x="70" y="84" font-size="26" fill="${C.cream}">MATCH HISTORY</text>
-<text class="h6" x="70" y="110" font-size="15" letter-spacing="4" fill="${C.muted}">CLASSIC &amp; RANKED // PUBLIC REPOS</text>
-${cer.map((c, i) => medal(c, 352 + i * 126, 38)).join("")}
-<image href="${await rankIcon(r.t)}" x="${W - 48 - 72}" y="34" width="72" height="72"><title>${r.name}</title></image>
-<text class="t" x="${W - 48 - 80}" y="76" text-anchor="end" font-size="${rankSize}" fill="${r.tier.color}">${r.name}</text>
-<text class="h6" x="${W - 48 - 80}" y="98" text-anchor="end" font-size="13" letter-spacing="2" fill="${C.muted}">${rankSub}</text>
+  return svg(W, H, {
+    title: "Activity",
+    label: `Activity: ${total} total contributions since ${fmt(stats.createdAt.slice(0, 10), true)}, current streak ${current.len} days, longest streak ${longest.len} days. ${stats.commits} commits last year, ${stats.prs} pull requests, ${stats.issues} issues, ${stats.stars} stars. Top languages: ${langs.map((l) => `${l.name} ${l.pct.toFixed(1)}%`).join(", ")}. Weekly contributions, last 20 weeks: ${weekly.join(", ")}.`,
+    style: (await fonts(["ActivityTotalsLanguages", ...stamps.map((c) => c.name), ...kpis.map((k) => k.value), "0123456789,"].join(""), [sub, "Not yetdaysThe last 20 weeks%.0123456789", bestText, ...stamps.map((c) => c.rule), ...kpis.map((k) => k.label + k.sub), ...rows.map((q) => q[0] + q[1]), ...langs.map((l) => l.name)].join(""))) + css(),
+    defs: `<clipPath id="view"><rect x="15" y="0" width="${W - 30}" height="${ry}"/></clipPath>`,
+    body: `${sheet(W, H, { seed: 1002 })}${heading(48, 72, "Activity", sub)}
+${stamps.map((c, i) => stamp(c, W - 48 - (4 - i) * 184 + 12, 40, i)).join("")}
+<g clip-path="url(#view)">${loop(1200, 75, boil(1006, (p) => p.cloud(80, 372, 170, 30).cloud(560, 356, 200, 34).cloud(940, 380, 160, 28)))}
+${flock("M-60 330C300 290 700 380 1260 300", 23, [[0, 0, 0.75], [-26, 10, 0.6], [-30, -9, 0.6]], 9)}</g>
+${art}
+<text class="b" x="48" y="${ry + 28}" font-size="17" fill="${C.mid}">The last 20 weeks</text>
+<text class="b" x="${bx.toFixed(0)}" y="${(peaks[best][1] - 12).toFixed(0)}" text-anchor="middle" font-size="17" fill="${C.ink}" stroke="${C.paper}" stroke-width="7" paint-order="stroke">${bestText}</text>
+${boil(1007, (p) => p.line(48 + colW - 28, 150, 48 + colW - 28, 262, { w: 1.1, o: 0.5 }).line(48 + colW * 2 - 28, 150, 48 + colW * 2 - 28, 262, { w: 1.1, o: 0.5 }))}
 ${kpiEls}
-<g class="rise" style="animation-delay:.2s">${spark}</g>
-<g class="rise" style="animation-delay:.4s">
-  <path d="${cham(48, py, lw, ph, 14)}" fill="url(#mbPanel)" stroke="${C.edge}" stroke-opacity=".45"/>
-  <text class="h7" x="72" y="${py + 34}" font-size="13" letter-spacing="3" fill="${C.gold}">BATTLE STATS</text>
-</g>
-${rowEls}
-<g class="rise" style="animation-delay:.5s">
-  <path d="${cham(lx, py, lwR, ph, 14)}" fill="url(#mbPanel)" stroke="${C.edge}" stroke-opacity=".45"/>
-  <text class="h7" x="${barX}" y="${py + 34}" font-size="13" letter-spacing="3" fill="${C.gold}">EMBLEM // LANGUAGES</text>
-  <rect x="${barX}" y="${py + 54}" width="${barW}" height="10" fill="${C.line}"/>
-  <g clip-path="url(#langBar)">${segs}</g>
-</g>
-${langEls}
-${screenFrame(W, H, 24)}
-</svg>`;
+<text class="t" x="48" y="${py}" font-size="24" fill="${C.ink}">Totals</text><text class="t" x="${lx}" y="${py}" font-size="24" fill="${C.ink}">Languages</text>
+${rules}${rowEls}${bar}${keys}${keyEls}`,
+  });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
